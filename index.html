@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Koperasi ERP</title>
+  <meta name="description" content="Portal Koperasi ERP untuk pengurus, karyawan, dan anggota.">
+  <meta name="theme-color" content="#065f46">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Koperasi">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root { --hijau: #065f46; --hijau-muda: #10b981; --teks: #0f172a; --abu: #64748b; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--teks); }
+    #app { position: fixed; inset: 0; }
+    iframe { border: 0; width: 100%; height: 100%; display: block; background: #fff; }
+
+    /* layar pemuatan: hilang setelah aplikasi tampil */
+    #muat { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #fff; transition: opacity .3s; text-align: center; padding: 24px; }
+    #muat.selesai { opacity: 0; pointer-events: none; }
+    .logo { width: 76px; height: 76px; border-radius: 20px; }
+    .putar { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #d1fae5; border-top-color: var(--hijau-muda); animation: putar .9s linear infinite; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .putar { animation-duration: 3s; } #muat { transition: none; } }
+    #pesan { font-size: 14px; color: var(--abu); max-width: 320px; line-height: 1.5; }
+    #aksi { display: none; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    #aksi a, #aksi button { font: inherit; font-size: 14px; font-weight: 700; padding: 10px 16px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; color: var(--teks); text-decoration: none; cursor: pointer; }
+    #aksi .utama { background: var(--hijau); border-color: var(--hijau); color: #fff; }
+    #aksi a:focus-visible, #aksi button:focus-visible { outline: 3px solid var(--hijau-muda); outline-offset: 2px; }
+    #muat.gagal .putar { display: none; }
+    #muat.gagal #aksi { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <iframe id="bingkai" title="Koperasi ERP"
+            allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen"
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+
+  <div id="muat" role="status" aria-live="polite">
+    <img class="logo" src="icon-192.png" alt="">
+    <div class="putar" aria-hidden="true"></div>
+    <div id="pesan">Memuat aplikasi koperasi…</div>
+    <div id="aksi">
+      <button type="button" class="utama" id="ulang">Muat ulang</button>
+      <a id="langsung" href="#" target="_blank" rel="noopener">Buka langsung</a>
+    </div>
+  </div>
+
+<script>
+  /* ============================================================
+     GANTI LINK DI BAWAH dengan link /exec dari Apps Script Anda
+     (Deploy > Manage deployments > Web app URL). Harus berakhiran /exec.
+     ============================================================ */
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbzF-fV8U97xSf1AeGZ4aNK-Ver_CeLeIaUg-rpnbotyLp9gC8ziyOQV3i46oiTodfxd9g/exec';
+
+  var bingkai = document.getElementById('bingkai');
+  var muat = document.getElementById('muat');
+  var pesan = document.getElementById('pesan');
+  var batas = null;
+
+  function gagal(teks) {
+    muat.classList.add('gagal');
+    muat.classList.remove('selesai');
+    pesan.textContent = teks;
+  }
+  function mulai() {
+    clearTimeout(batas);
+    muat.classList.remove('gagal', 'selesai');
+    pesan.textContent = 'Memuat aplikasi koperasi…';
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec/.test(APP_URL) || APP_URL.indexOf('ID_DEPLOYMENT_ANDA') > -1) {
+      gagal('Link aplikasi belum diatur. Ganti APP_URL di index.html dengan link /exec Apps Script.');
+      return;
+    }
+    // lewati parameter tambahan di link, tapi teruskan ?query dari alamat halaman ini (mis. ?kode=DEMO)
+    var url = APP_URL + (location.search || '');
+    document.getElementById('langsung').href = url;
+    bingkai.src = url;
+    batas = setTimeout(function () { gagal('Aplikasi belum tampil. Periksa koneksi internet, lalu muat ulang.'); }, 30000);
+  }
+  bingkai.addEventListener('load', function () {
+    if (!bingkai.getAttribute('src')) return;
+    clearTimeout(batas);
+    muat.classList.add('selesai');
+  });
+  document.getElementById('ulang').addEventListener('click', mulai);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+  mulai();
+</script>
+</body>
+</html>
